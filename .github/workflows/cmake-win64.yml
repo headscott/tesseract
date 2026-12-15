@@ -63,21 +63,32 @@ jobs:
              cd ..
 
 
+
       - name: Build and Install libpng
         shell: cmd
         run: |
-             curl -sSL -o lpng${{env.png_ver}}.zip https://download.sourceforge.net/libpng/lpng${{env.png_ver}}.zip
-             unzip.exe -qq lpng${{env.png_ver}}.zip
+             echo Building libpng...
+             curl.exe -fL --retry 3 -o lpng${{env.png_ver}}.zip https://download.sourceforge.net/libpng/lpng${{env.png_ver}}.zip
+             if errorlevel 1 exit /b 1
+
+             powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath 'lpng${{env.png_ver}}.zip' -DestinationPath '.' -Force"
+             if errorlevel 1 exit /b 1
+
+             if not exist "lpng${{env.png_ver}}\CMakeLists.txt" (
+                 echo ERROR: libpng source extraction failed
+                 dir
+                 exit /b 1
+             )
+
              cd lpng${{env.png_ver}}
 
-             cmake -Bbuild -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DPNG_TESTS=OFF -DPNG_SHARED=OFF -DPNG_STATIC=ON
+             cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DPNG_TESTS=OFF -DPNG_SHARED=OFF -DPNG_STATIC=ON
              if errorlevel 1 exit /b 1
 
-             cmake --build build --config RelWithDebInfo --target png_static
+             cmake --build build --config RelWithDebInfo --target install
              if errorlevel 1 exit /b 1
 
-             cmake --install build --config RelWithDebInfo
-             if errorlevel 1 exit /b 1
+             cd ..
 
              if not exist "%ILOC%\include\png.h" (
                  echo ERROR: png.h was not installed
@@ -89,9 +100,8 @@ jobs:
                  exit /b 1
              )
 
-             echo SUCCESS: libpng headers and static library installed
-             dir "%ILOC%\include\png.h"
-             dir "%ILOC%\lib\libpng16_static.lib"
+             echo SUCCESS: libpng installed correctly
+
 
       - name: Build and Install libjpeg
         shell: cmd
