@@ -62,15 +62,36 @@ jobs:
              cmake --build build --config RelWithDebInfo --target install
              cd ..
 
+
       - name: Build and Install libpng
         shell: cmd
         run: |
              curl -sSL -o lpng${{env.png_ver}}.zip https://download.sourceforge.net/libpng/lpng${{env.png_ver}}.zip
-             unzip.exe  -qq lpng${{env.png_ver}}.zip
+             unzip.exe -qq lpng${{env.png_ver}}.zip
              cd lpng${{env.png_ver}}
-             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DPNG_TESTS=OFF -DPNG_SHARED=OFF -DPNG_STATIC=ON
-             cmake --build build --config RelWithDebInfo --target install
-             cd ..
+
+             cmake -Bbuild -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DPNG_TESTS=OFF -DPNG_SHARED=OFF -DPNG_STATIC=ON
+             if errorlevel 1 exit /b 1
+
+             cmake --build build --config RelWithDebInfo --target png_static
+             if errorlevel 1 exit /b 1
+
+             cmake --install build --config RelWithDebInfo
+             if errorlevel 1 exit /b 1
+
+             if not exist "%ILOC%\include\png.h" (
+                 echo ERROR: png.h was not installed
+                 exit /b 1
+             )
+
+             if not exist "%ILOC%\lib\libpng16_static.lib" (
+                 echo ERROR: libpng16_static.lib was not installed
+                 exit /b 1
+             )
+
+             echo SUCCESS: libpng headers and static library installed
+             dir "%ILOC%\include\png.h"
+             dir "%ILOC%\lib\libpng16_static.lib"
 
       - name: Build and Install libjpeg
         shell: cmd
