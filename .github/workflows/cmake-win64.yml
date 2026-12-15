@@ -68,7 +68,7 @@ jobs:
              curl -sSL -o lpng${{env.png_ver}}.zip https://download.sourceforge.net/libpng/lpng${{env.png_ver}}.zip
              unzip.exe  -qq lpng${{env.png_ver}}.zip
              cd lpng${{env.png_ver}}
-             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DPNG_TESTS=OFF -DPNG_SHARED=ON -DPNG_STATIC=OFF
+             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DPNG_TESTS=OFF -DPNG_SHARED=OFF -DPNG_STATIC=ON
              cmake --build build --config RelWithDebInfo --target install
              cd ..
 
@@ -105,23 +105,30 @@ jobs:
              echo "Building leptonica..."
              git clone --branch 1.87.0 --depth 1 https://github.com/DanBloomberg/leptonica.git
              cd leptonica
-             
-             if not exist "%ILOC%\include\libpng16\png.h" (
-                 echo ERROR: libpng header missing
+
+             set "PNG_INCLUDE=%ILOC%\include"
+
+             if not exist "%PNG_INCLUDE%\png.h" set "PNG_INCLUDE=%ILOC%\include\libpng16"
+
+             if not exist "%PNG_INCLUDE%\png.h" (
+                 echo ERROR: png.h missing
+                 dir "%ILOC%\include"
                  exit /b 1
              )
 
-             if not exist "%ILOC%\lib\libpng16.lib" (
-                 echo ERROR: libpng import library missing
+             if not exist "%ILOC%\lib\libpng16_static.lib" (
+                 echo ERROR: libpng16_static.lib missing
+                 dir "%ILOC%\lib"
                  exit /b 1
              )
-             
-             if not exist "%ILOC%\bin\libpng16.dll" (
-                 echo ERROR: libpng DLL missing
-                 exit /b 1
-             )
-             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DSW_BUILD=OFF -DBUILD_PROG=OFF -DBUILD_SHARED_LIBS=ON -DENABLE_PNG=ON -DPNG_PNG_INCLUDE_DIR=${{env.ILOC}}/include/libpng16 -DPNG_LIBRARY=${{env.ILOC}}/lib/libpng16.lib
+
+             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DSW_BUILD=OFF -DBUILD_PROG=OFF -DBUILD_SHARED_LIBS=ON -DENABLE_PNG=ON -DPNG_PNG_INCLUDE_DIR="%PNG_INCLUDE%" -DPNG_LIBRARY="%ILOC%/lib/libpng16_static.lib"
+
+             if errorlevel 1 exit /b 1
+
              cmake --build build --config RelWithDebInfo --target install
+
+             if errorlevel 1 exit /b 1
 
       - name: Remove not needed tools Before building tesseract
         shell: cmd
