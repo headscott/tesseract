@@ -136,6 +136,9 @@ jobs:
              echo "Building leptonica..."
              git clone --branch 1.87.0 --depth 1 https://github.com/DanBloomberg/leptonica.git
              cd leptonica
+             
+             powershell.exe -NoProfile -Command "$p='src/CMakeLists.txt'; $s=[IO.File]::ReadAllText($p); $old='leptonica$<$<BOOL:${MSVC}>:-${PROJECT_VERSION}$<$<CONFIG:DEBUG>:d>>'; if(-not $s.Contains($old)){Write-Error 'OUTPUT_NAME not found'; exit 1}; $s=$s.Replace($old,'libleptonica1870'); [IO.File]::WriteAllText($p,$s,[Text.UTF8Encoding]::new($false))"
+             if errorlevel 1 exit /b 1
 
              set "PNG_INCLUDE=%ILOC%\include"
 
@@ -169,7 +172,7 @@ jobs:
       - name: Build and Install tesseract
         shell: cmd
         run: |
-             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}};${{env.ILOC}}\icu;${{steps.get_icu.outputs.ICU_ROOT}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DBUILD_SHARED_LIBS=ON -DENABLE_LTO=ON -DBUILD_TRAINING_TOOLS=ON -DFAST_FLOAT=ON -DGRAPHICS_DISABLED=ON -DOPENMP_BUILD=OFF
+             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}};${{env.ILOC}}\icu;${{steps.get_icu.outputs.ICU_ROOT}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DBUILD_SHARED_LIBS=ON -DENABLE_LTO=ON -DBUILD_TRAINING_TOOLS=OFF -DFAST_FLOAT=ON -DGRAPHICS_DISABLED=ON -DOPENMP_BUILD=OFF
              cmake --build build --config RelWithDebInfo --target install
 
       - name: Upload Build Results
