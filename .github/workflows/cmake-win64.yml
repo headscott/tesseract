@@ -105,7 +105,22 @@ jobs:
              echo "Building leptonica..."
              git clone --branch 1.87.0 --depth 1 https://github.com/DanBloomberg/leptonica.git
              cd leptonica
-             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DSW_BUILD=OFF -DBUILD_PROG=OFF -DBUILD_SHARED_LIBS=ON
+             
+             if not exist "%ILOC%\include\libpng16\png.h" (
+                 echo ERROR: libpng header missing
+                 exit /b 1
+             )
+
+             if not exist "%ILOC%\lib\libpng16.lib" (
+                 echo ERROR: libpng import library missing
+                 exit /b 1
+             )
+             
+             if not exist "%ILOC%\bin\libpng16.dll" (
+                 echo ERROR: libpng DLL missing
+                 exit /b 1
+             )
+             cmake -Bbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=${{env.ILOC}} -DCMAKE_INSTALL_PREFIX=${{env.ILOC}} -DSW_BUILD=OFF -DBUILD_PROG=OFF -DBUILD_SHARED_LIBS=ON -DENABLE_PNG=ON -DPNG_PNG_INCLUDE_DIR=${{env.ILOC}}/include/libpng16 -DPNG_LIBRARY=${{env.ILOC}}/lib/libpng16.lib
              cmake --build build --config RelWithDebInfo --target install
 
       - name: Remove not needed tools Before building tesseract
